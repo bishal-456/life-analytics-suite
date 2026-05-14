@@ -81,6 +81,9 @@ function SignupPage() {
         <Field label="Name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
         <Field label="Password" type="password" value={password} onChange={setPassword} required />
+        <p className="text-xs text-muted-foreground/70 -mt-2">
+          Choose uppercase, lowercase letters, digits, and symbols for a strong password.
+        </p>
         <button disabled={busy} className="w-full rounded-xl bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground shadow-glow disabled:opacity-50">
           {busy ? "Creating account..." : "Create account"}
         </button>
