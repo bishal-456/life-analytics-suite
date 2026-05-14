@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { NotificationBell } from "@/components/notification-bell";
-import { AvatarDisplay } from "@/routes/onboarding";
+import { AvatarDisplay, AVATARS } from "@/routes/onboarding";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import {
   LayoutDashboard, ListChecks, Smile, Wallet, Sparkles,
-  CalendarDays, NotebookPen, FileBarChart, Sun, Moon, LogOut, Activity, Menu, X, LifeBuoy,
+  CalendarDays, NotebookPen, FileBarChart, Sun, Moon, LogOut,
+  Activity, Menu, X, LifeBuoy, Pencil, Loader2, CheckCircle2, User,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
@@ -23,11 +26,102 @@ const NAV = [
   { to: "/reports", label: "Reports", icon: FileBarChart },
 ] as const;
 
+function ProfileModal({ onClose, currentAvatar, currentName, userId, onSaved }: {
+  onClose: () => void;
+  currentAvatar: string | null;
+  currentName: string;
+  userId: string;
+  onSaved: () => void;
+}) {
+  const [selectedAvatar, setSelectedAvatar] = useState(currentAvatar ?? "cosmos");
+  const [name, setName] = useState(currentName);
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length < 2) return toast.error("Name must be at least 2 characters");
+    setBusy(true);
+    const [metaRes, profileRes] = await Promise.all([
+      supabase.auth.updateUser({ data: { display_name: trimmed, avatar: selectedAvatar } }),
+      supabase.from("profiles").update({ display_name: trimmed }).eq("id", userId),
+    ]);
+    if (metaRes.error) { toast.error(metaRes.error.message); setBusy(false); return; }
+    if (profileRes.error) { toast.error(profileRes.error.message); setBusy(false); return; }
+    toast.success("Profile updated!");
+    onSaved();
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/30 backdrop-blur-sm p-4" onClick={onClose}>
+      <div className="w-full max-w-lg rounded-3xl border bg-card shadow-glow overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        {/* Header */}
+        <div className="flex items-center justify-between border-b bg-gradient-to-r from-primary/5 to-transparent px-6 py-4">
+          <div className="flex items-center gap-2">
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-primary/10 text-primary">
+              <User className="h-4 w-4" />
+            </div>
+            <h2 className="text-base font-bold">Edit Profile</h2>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-accent"><X className="h-4 w-4" /></button>
+        </div>
+
+        <div className="p-6 space-y-5">
+          {/* Avatar grid */}
+          <div>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Choose Avatar</p>
+            <div className="grid grid-cols-8 gap-2">
+              {AVATARS.map((a) => {
+                const Icon = a.icon;
+                const isSelected = selectedAvatar === a.id;
+                return (
+                  <button key={a.id} type="button" onClick={() => setSelectedAvatar(a.id)}
+                    title={a.label}
+                    className={`relative flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${a.bg} transition-all hover:scale-110 hover:shadow-md ${isSelected ? "ring-3 ring-primary ring-offset-2 scale-110 shadow-md" : ""}`}>
+                    <Icon className="h-5 w-5 text-white drop-shadow" strokeWidth={1.75} />
+                    {isSelected && (
+                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Preview + name */}
+          <div className="flex items-center gap-4 rounded-2xl bg-secondary/40 p-4">
+            <AvatarDisplay avatar={selectedAvatar} size="lg" />
+            <div className="flex-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Display Name</p>
+              <input value={name} onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+                placeholder="Your name" maxLength={32}
+                className="w-full rounded-xl border bg-background px-3 py-2 text-sm font-semibold outline-none focus:border-primary" />
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2 pt-1">
+            <button onClick={onClose} className="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-accent">Cancel</button>
+            <button onClick={save} disabled={busy || !name.trim()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-50">
+              {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Saving…</> : "Save changes"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AppLayout() {
   const nav = useNavigate();
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading, signOut, refreshProfile } = useAuth();
   const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
@@ -44,13 +138,21 @@ function AppLayout() {
   const avatar = profile?.avatar ?? null;
 
   const UserChip = () => (
-    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
-      <AvatarDisplay avatar={avatar} size="sm" />
+    <button
+      onClick={() => setShowProfile(true)}
+      className="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-accent text-left"
+    >
+      <div className="relative">
+        <AvatarDisplay avatar={avatar} size="sm" />
+        <span className="absolute -bottom-0.5 -right-0.5 grid h-4 w-4 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground opacity-0 transition group-hover:opacity-100">
+          <Pencil className="h-2 w-2" />
+        </span>
+      </div>
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{displayName}</div>
         <div className="truncate text-[10px] text-muted-foreground">{user.email}</div>
       </div>
-    </div>
+    </button>
   );
 
   const NavList = () => (
@@ -58,12 +160,8 @@ function AppLayout() {
       {NAV.map(({ to, label, icon: Icon }) => {
         const active = path === to;
         return (
-          <Link
-            key={to} to={to}
-            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              active ? "bg-gradient-primary text-primary-foreground shadow-elegant" : "text-muted-foreground hover:bg-accent hover:text-foreground"
-            }`}
-          >
+          <Link key={to} to={to}
+            className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? "bg-gradient-primary text-primary-foreground shadow-elegant" : "text-muted-foreground hover:bg-accent hover:text-foreground"}`}>
             <Icon className="h-4 w-4" /> {label}
           </Link>
         );
@@ -146,16 +244,27 @@ function AppLayout() {
         {/* Top bar (desktop) */}
         <header className="sticky top-0 z-30 hidden items-center justify-end gap-3 border-b bg-background/60 px-6 py-3 backdrop-blur lg:flex">
           <NotificationBell />
-          <div className="flex items-center gap-2">
+          <button onClick={() => setShowProfile(true)} className="group flex items-center gap-2 rounded-xl px-2 py-1.5 transition hover:bg-accent">
             <AvatarDisplay avatar={avatar} size="sm" />
             <span className="text-sm font-semibold">{displayName}</span>
-          </div>
+            <Pencil className="h-3 w-3 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+          </button>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           <Outlet />
         </main>
       </div>
+
+      {showProfile && user && (
+        <ProfileModal
+          currentAvatar={avatar}
+          currentName={displayName}
+          userId={user.id}
+          onClose={() => setShowProfile(false)}
+          onSaved={refreshProfile}
+        />
+      )}
     </div>
   );
 }
