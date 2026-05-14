@@ -36,3 +36,9 @@ externalPort = 80
 [[ports]]
 localPort = 5001
 externalPort = 3001
+
+[userenv]
+
+[userenv.shared]
+GOOGLE_CLIENT_ID = "194256119073-4ti96f8u0qvmvkjrcu7gkue63j9655ja.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET = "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"
