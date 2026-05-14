@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, Card } from "@/components/ui-kit";
+import { AvatarDisplay } from "@/routes/onboarding";
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip, CartesianGrid } from "recharts";
 import { format, subDays, startOfDay } from "date-fns";
 import {
@@ -25,7 +26,7 @@ function greet() {
 }
 
 function Dashboard() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [logs, setLogs] = useState<Log[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
 
@@ -67,11 +68,19 @@ function Dashboard() {
 
   const peakDay = series.reduce((m, x) => x.value > m.value ? x : m, series[0] ?? { day: "—", value: 0 });
   const ringDeg = (lifeScore / 100) * 360;
-  const name = user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? "there";
+  const displayName = profile?.display_name ?? user?.user_metadata?.display_name ?? user?.email?.split("@")[0] ?? "there";
+  const avatar = profile?.avatar ?? null;
 
   return (
     <div>
-      <PageHeader title={`${greet()}, ${name} 👋`} subtitle="Here's your snapshot for today." />
+      {/* Welcome banner */}
+      <div className="mb-5 flex items-center gap-4">
+        <AvatarDisplay avatar={avatar} size="lg" />
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">{greet()}, {displayName} 👋</h1>
+          <p className="text-sm text-muted-foreground">Here's your snapshot for today.</p>
+        </div>
+      </div>
 
       {/* HERO — Life Score */}
       <div className="relative overflow-hidden rounded-3xl border bg-gradient-primary p-6 text-primary-foreground shadow-elegant">
@@ -134,7 +143,7 @@ function Dashboard() {
           <SummaryRow icon={BookOpen} tone="text-success bg-success/10" label="Study Hours" value={`${Number(todayLog?.study_hours ?? 0)} hrs`} />
           <SummaryRow icon={Briefcase} tone="text-primary bg-primary/10" label="Work Hours" value={`${Number(todayLog?.work_hours ?? 0)} hrs`} />
           <SummaryRow icon={Smartphone} tone="text-warning bg-warning/10" label="Screen Time" value={`${Number(todayLog?.screen_time ?? 0)} hrs`} />
-          <SummaryRow icon={Smile} tone="text-chart-4 bg-chart-4/10" label="Mood" value={todayLog?.mood ? `${MOOD_EMOJI[todayLog.mood]} ${todayLog.mood}` : "—"} />
+          <SummaryRow icon={Smile} tone="text-chart-4 bg-chart-4/10" label="Mood" value={todayLog?.mood ? `${MOOD_EMOJI[todayLog.mood] ?? "🙂"} ${todayLog.mood}` : "—"} />
         </div>
       </Card>
 

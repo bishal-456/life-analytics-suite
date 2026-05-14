@@ -34,8 +34,8 @@ function SignupPage() {
     if (error) return toast.error(error.message);
 
     if (data.session) {
-      toast.success("Account created! Welcome!");
-      nav({ to: "/dashboard" });
+      toast.success("Account created! Let's set up your profile.");
+      nav({ to: "/onboarding" });
     } else {
       setConfirmed(true);
     }

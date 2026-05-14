@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
 import { NotificationBell } from "@/components/notification-bell";
+import { AvatarDisplay } from "@/routes/onboarding";
 import {
   LayoutDashboard, ListChecks, Smile, Wallet, Sparkles,
   CalendarDays, NotebookPen, FileBarChart, Sun, Moon, LogOut, Activity, Menu, X, LifeBuoy,
@@ -24,15 +25,33 @@ const NAV = [
 
 function AppLayout() {
   const nav = useNavigate();
-  const { user, loading, signOut } = useAuth();
+  const { user, profile, loading, signOut } = useAuth();
   const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
-  useEffect(() => { if (!loading && !user) nav({ to: "/login" }); }, [user, loading, nav]);
+  useEffect(() => {
+    if (loading) return;
+    if (!user) { nav({ to: "/login" }); return; }
+    if (profile && !profile.onboarded) { nav({ to: "/onboarding" }); return; }
+  }, [user, profile, loading, nav]);
+
   useEffect(() => { setOpen(false); }, [path]);
 
   if (loading || !user) return <div className="min-h-screen bg-background" />;
+
+  const displayName = profile?.display_name ?? user.user_metadata?.display_name ?? user.email?.split("@")[0] ?? "You";
+  const avatar = profile?.avatar ?? null;
+
+  const UserChip = () => (
+    <div className="flex items-center gap-3 rounded-xl px-3 py-2.5">
+      <AvatarDisplay avatar={avatar} size="sm" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold">{displayName}</div>
+        <div className="truncate text-[10px] text-muted-foreground">{user.email}</div>
+      </div>
+    </div>
+  );
 
   const NavList = () => (
     <nav className="space-y-1">
@@ -55,7 +74,7 @@ function AppLayout() {
   return (
     <div className="flex min-h-screen bg-background">
       {/* Sidebar (desktop) */}
-      <aside className="hidden w-64 shrink-0 border-r bg-card/40 p-4 lg:block">
+      <aside className="hidden w-64 shrink-0 border-r bg-card/40 p-4 lg:flex lg:flex-col">
         <Link to="/dashboard" className="mb-6 flex items-center gap-2 px-1">
           <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-primary text-primary-foreground shadow-elegant"><Activity className="h-4 w-4" /></div>
           <div className="flex flex-col leading-tight">
@@ -65,7 +84,9 @@ function AppLayout() {
         </Link>
 
         <NavList />
-        <div className="mt-6 space-y-1 border-t pt-4">
+
+        <div className="mt-auto space-y-1 border-t pt-4">
+          <UserChip />
           <button onClick={toggle} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             {theme === "dark" ? "Light mode" : "Dark mode"}
@@ -80,7 +101,7 @@ function AppLayout() {
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-foreground/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside className="absolute left-0 top-0 h-full w-72 border-r bg-card p-4 shadow-glow">
+          <aside className="absolute left-0 top-0 flex h-full w-72 flex-col border-r bg-card p-4 shadow-glow">
             <div className="mb-6 flex items-center justify-between">
               <Link to="/dashboard" className="flex items-center gap-2">
                 <div className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-primary text-primary-foreground"><Activity className="h-4 w-4" /></div>
@@ -92,7 +113,8 @@ function AppLayout() {
               <button onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-accent"><X className="h-4 w-4" /></button>
             </div>
             <NavList />
-            <div className="mt-6 space-y-1 border-t pt-4">
+            <div className="mt-auto space-y-1 border-t pt-4">
+              <UserChip />
               <button onClick={toggle} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground">
                 {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 {theme === "dark" ? "Light mode" : "Dark mode"}
@@ -122,8 +144,12 @@ function AppLayout() {
         </header>
 
         {/* Top bar (desktop) */}
-        <header className="sticky top-0 z-30 hidden items-center justify-end gap-2 border-b bg-background/60 px-6 py-3 backdrop-blur lg:flex">
+        <header className="sticky top-0 z-30 hidden items-center justify-end gap-3 border-b bg-background/60 px-6 py-3 backdrop-blur lg:flex">
           <NotificationBell />
+          <div className="flex items-center gap-2">
+            <AvatarDisplay avatar={avatar} size="sm" />
+            <span className="text-sm font-semibold">{displayName}</span>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
