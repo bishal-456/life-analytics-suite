@@ -3,7 +3,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader, Card, EmptyState } from "@/components/ui-kit";
-import { Plus, Trash2, Pencil, ChevronLeft, ChevronRight, X, TrendingDown, TrendingUp, UtensilsCrossed, Plane, GraduationCap, Package, Heart, ShoppingBag, Home, Zap } from "lucide-react";
+import {
+  Plus, Trash2, Pencil, ChevronLeft, ChevronRight, X,
+  TrendingDown, TrendingUp, UtensilsCrossed, Plane, GraduationCap,
+  Package, Heart, ShoppingBag, Home, Zap, Wallet, ArrowDownLeft, ArrowUpRight,
+  Briefcase, Gift, TrendingUp as InvestIcon, Star,
+} from "lucide-react";
 import { format, startOfMonth, endOfMonth, addMonths, subMonths } from "date-fns";
 import { ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { toast } from "sonner";
@@ -12,6 +17,8 @@ import { CURRENCIES, useCurrency } from "@/lib/currency";
 export const Route = createFileRoute("/_app/expenses")({ component: ExpensesPage });
 
 const PRESET_CATEGORIES = ["Food", "Travel", "Study", "Health", "Shopping", "Housing", "Utilities", "Misc"] as const;
+const INCOME_CATEGORIES = ["Salary", "Freelance", "Business", "Investment", "Gift", "Other"] as const;
+
 const PALETTE = ["var(--color-success)", "var(--color-primary)", "var(--color-warning)", "var(--color-destructive)", "var(--color-chart-2)", "var(--color-chart-4)", "var(--color-chart-5)"];
 const BASE_COLORS: Record<string, string> = {
   Food: "var(--color-success)",
@@ -23,6 +30,14 @@ const BASE_COLORS: Record<string, string> = {
   Utilities: "var(--color-chart-2)",
   Misc: "var(--color-destructive)",
 };
+const INCOME_COLORS: Record<string, string> = {
+  Salary: "var(--color-success)",
+  Freelance: "var(--color-primary)",
+  Business: "var(--color-warning)",
+  Investment: "var(--color-chart-2)",
+  Gift: "var(--color-chart-4)",
+  Other: "var(--color-chart-5)",
+};
 const ICONS: Record<string, any> = {
   Food: UtensilsCrossed,
   Travel: Plane,
@@ -32,20 +47,32 @@ const ICONS: Record<string, any> = {
   Housing: Home,
   Utilities: Zap,
   Misc: Package,
+  Salary: Briefcase,
+  Freelance: Star,
+  Business: Briefcase,
+  Investment: InvestIcon,
+  Gift: Gift,
+  Other: Wallet,
 };
-const colorFor = (cat: string) => BASE_COLORS[cat] ?? PALETTE[Math.abs(cat.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % PALETTE.length];
+const colorFor = (cat: string) =>
+  BASE_COLORS[cat] ?? INCOME_COLORS[cat] ??
+  PALETTE[Math.abs(cat.split("").reduce((a, c) => a + c.charCodeAt(0), 0)) % PALETTE.length];
 
 type Expense = { id: string; amount: number; category: string; description: string | null; expense_date: string };
+type Income = { id: string; amount: number; category: string; description: string | null; income_date: string };
 
 const fmt = (sym: string, n: number, decimals = 2) => `${sym}${n.toFixed(decimals)}`;
 
 function ExpensesPage() {
   const { user } = useAuth();
   const [items, setItems] = useState<Expense[]>([]);
+  const [incomeItems, setIncomeItems] = useState<Income[]>([]);
   const [prevTotal, setPrevTotal] = useState(0);
   const [month, setMonth] = useState(new Date());
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [editingIncome, setEditingIncome] = useState<Income | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [showAddIncome, setShowAddIncome] = useState(false);
   const { code: currency, setCode: setCurrency, symbol, decimals } = useCurrency();
   const curInfo = { symbol };
 
@@ -58,14 +85,18 @@ function ExpensesPage() {
     Promise.all([
       supabase.from("expenses").select("*").eq("user_id", user.id).gte("expense_date", start).lte("expense_date", end).order("expense_date", { ascending: false }),
       supabase.from("expenses").select("amount").eq("user_id", user.id).gte("expense_date", prevStart).lte("expense_date", prevEnd),
-    ]).then(([cur, prev]) => {
+      supabase.from("income").select("*").eq("user_id", user.id).gte("income_date", start).lte("income_date", end).order("income_date", { ascending: false }),
+    ]).then(([cur, prev, inc]) => {
       setItems((cur.data ?? []) as Expense[]);
       setPrevTotal((prev.data ?? []).reduce((s: number, e: any) => s + Number(e.amount), 0));
+      setIncomeItems((inc.data ?? []) as Income[]);
     });
   }, [user, month]);
 
   const total = items.reduce((s, e) => s + Number(e.amount), 0);
+  const totalIncome = incomeItems.reduce((s, e) => s + Number(e.amount), 0);
   const delta = prevTotal === 0 ? 0 : ((total - prevTotal) / prevTotal) * 100;
+  const net = totalIncome - total;
 
   const byCat = useMemo(() => {
     const map = new Map<string, number>();
@@ -78,6 +109,11 @@ function ExpensesPage() {
     await supabase.from("expenses").delete().eq("id", id);
   };
 
+  const removeIncome = async (id: string) => {
+    setIncomeItems(arr => arr.filter(x => x.id !== id));
+    await supabase.from("income").delete().eq("id", id);
+  };
+
   return (
     <div>
       <PageHeader title="Expenses"
@@ -87,29 +123,50 @@ function ExpensesPage() {
               className="rounded-xl border bg-background px-2.5 py-2 text-xs font-medium outline-none focus:border-primary">
               {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.symbol} {c.code}</option>)}
             </select>
-            <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 rounded-xl bg-gradient-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
+            <button onClick={() => setShowAddIncome(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-3 py-2 text-sm font-semibold text-white shadow-elegant">
+              <ArrowDownLeft className="h-4 w-4" /> Add Income
+            </button>
+            <button onClick={() => setShowAdd(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-gradient-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
               <Plus className="h-4 w-4" /> Add Expense
             </button>
           </div>
         } />
 
+      {/* Summary */}
       <Card>
         <div className="flex items-center justify-between">
           <button onClick={() => setMonth(subMonths(month, 1))} className="rounded-lg p-1.5 hover:bg-accent"><ChevronLeft className="h-4 w-4" /></button>
           <div className="text-sm font-semibold">{format(month, "MMMM yyyy")}</div>
           <button onClick={() => setMonth(addMonths(month, 1))} className="rounded-lg p-1.5 hover:bg-accent"><ChevronRight className="h-4 w-4" /></button>
         </div>
-        <div className="mt-3 flex items-end justify-between">
-          <div>
-            <div className="text-xs text-muted-foreground">Total Expenses</div>
-            <div className="text-2xl font-bold">{fmt(curInfo.symbol, total, decimals)}</div>
-          </div>
-          {prevTotal > 0 && (
-            <div className={`flex items-center gap-1 text-xs font-semibold ${delta > 0 ? "text-destructive" : "text-success"}`}>
-              {delta > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-              {Math.abs(delta).toFixed(0)}% from last month
+
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          <div className="rounded-xl bg-destructive/8 p-3">
+            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-destructive/70">
+              <ArrowUpRight className="h-3 w-3" /> Expenses
             </div>
-          )}
+            <div className="mt-1 text-lg font-bold text-destructive">{fmt(curInfo.symbol, total, decimals)}</div>
+            {prevTotal > 0 && (
+              <div className={`mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold ${delta > 0 ? "text-destructive" : "text-success"}`}>
+                {delta > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                {Math.abs(delta).toFixed(0)}% vs last month
+              </div>
+            )}
+          </div>
+          <div className="rounded-xl bg-success/8 p-3">
+            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-success/70">
+              <ArrowDownLeft className="h-3 w-3" /> Income
+            </div>
+            <div className="mt-1 text-lg font-bold text-success">{fmt(curInfo.symbol, totalIncome, decimals)}</div>
+          </div>
+          <div className={`rounded-xl p-3 ${net >= 0 ? "bg-primary/8" : "bg-destructive/8"}`}>
+            <div className={`text-[10px] font-semibold uppercase tracking-wide ${net >= 0 ? "text-primary/70" : "text-destructive/70"}`}>Net</div>
+            <div className={`mt-1 text-lg font-bold ${net >= 0 ? "text-primary" : "text-destructive"}`}>
+              {net >= 0 ? "+" : ""}{fmt(curInfo.symbol, net, decimals)}
+            </div>
+          </div>
         </div>
       </Card>
 
@@ -147,8 +204,39 @@ function ExpensesPage() {
         </Card>
       )}
 
+      {/* Income list */}
       <Card className="mt-4">
-        <h3 className="mb-3 text-sm font-semibold">Recent Expenses</h3>
+        <h3 className="mb-3 text-sm font-semibold flex items-center gap-1.5">
+          <ArrowDownLeft className="h-4 w-4 text-success" /> Income
+        </h3>
+        <div className="space-y-2">
+          {incomeItems.length === 0 && <EmptyState title="No income recorded" />}
+          {incomeItems.map(e => {
+            const Icon = ICONS[e.category] ?? Wallet;
+            const col = INCOME_COLORS[e.category] ?? "var(--color-success)";
+            return (
+              <div key={e.id} className="flex items-center gap-3 rounded-xl bg-success/5 border border-success/10 p-2.5">
+                <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${col} 15%, transparent)`, color: col }}>
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{e.description || e.category}</div>
+                  <div className="text-xs text-muted-foreground">{e.category} · {format(new Date(e.income_date), "MMM d")}</div>
+                </div>
+                <div className="text-sm font-semibold text-success">{fmt(curInfo.symbol, Number(e.amount), decimals)}</div>
+                <button onClick={() => setEditingIncome(e)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
+                <button onClick={() => removeIncome(e.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Expense list */}
+      <Card className="mt-4">
+        <h3 className="mb-3 text-sm font-semibold flex items-center gap-1.5">
+          <ArrowUpRight className="h-4 w-4 text-destructive" /> Recent Expenses
+        </h3>
         <div className="space-y-2">
           {items.length === 0 && <EmptyState title="No expenses yet" />}
           {items.map(e => {
@@ -200,6 +288,35 @@ function ExpensesPage() {
             setShowAdd(false); setEditing(null);
           }} />
       )}
+
+      {(showAddIncome || editingIncome) && (
+        <IncomeModal
+          symbol={curInfo.symbol}
+          initial={editingIncome ?? undefined}
+          onClose={() => { setShowAddIncome(false); setEditingIncome(null); }}
+          onSave={async (payload) => {
+            if (!user) return;
+            if (editingIncome) {
+              setIncomeItems(arr => arr.map(x => x.id === editingIncome.id ? { ...x, ...payload } as Income : x));
+              const { error } = await supabase.from("income").update(payload).eq("id", editingIncome.id);
+              if (error) toast.error(error.message);
+            } else {
+              const tempId = "tmp-" + Date.now();
+              const optimistic = { id: tempId, ...payload } as Income;
+              setIncomeItems(arr => [optimistic, ...arr]);
+              const { data, error } = await supabase.from("income").insert({
+                amount: payload.amount!,
+                category: payload.category!,
+                description: payload.description ?? null,
+                income_date: payload.income_date!,
+                user_id: user.id,
+              }).select().single();
+              if (error) { toast.error(error.message); setIncomeItems(arr => arr.filter(x => x.id !== tempId)); }
+              else setIncomeItems(arr => arr.map(x => x.id === tempId ? data as Income : x));
+            }
+            setShowAddIncome(false); setEditingIncome(null);
+          }} />
+      )}
     </div>
   );
 }
@@ -229,7 +346,6 @@ function ExpenseModal({ initial, symbol, onSave, onClose }: { initial?: Expense;
             <input type="number" step="0.01" min="0" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)}
               className="w-full rounded-xl border bg-background py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-primary" />
           </div>
-
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Category</label>
             <select value={categoryChoice} onChange={(e) => setCategoryChoice(e.target.value)}
@@ -238,35 +354,90 @@ function ExpenseModal({ initial, symbol, onSave, onClose }: { initial?: Expense;
               <option value="__custom__">+ Custom category…</option>
             </select>
           </div>
-
           {categoryChoice === "__custom__" && (
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Custom category name</label>
-              <input
-                autoFocus
-                placeholder="e.g. Gym, Subscriptions, Gifts…"
-                value={customCategory}
+              <input autoFocus placeholder="e.g. Gym, Subscriptions, Gifts…" value={customCategory}
                 onChange={(e) => setCustomCategory(e.target.value)}
-                className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary"
-              />
+                className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
             </div>
           )}
-
           <input placeholder="Note (optional)" value={description ?? ""} onChange={(e) => setDescription(e.target.value)}
             className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
             className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-primary" />
         </div>
-
         {categoryChoice === "__custom__" && !customCategory.trim() && (
           <p className="mt-2 text-xs text-destructive">Please enter a category name.</p>
         )}
-
-        <button
-          disabled={!canSave}
+        <button disabled={!canSave}
           onClick={() => onSave({ amount: Number(amount), category: finalCategory, description: description || null, expense_date: date })}
           className="mt-4 w-full rounded-xl bg-gradient-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-50">
           {initial ? "Save changes" : "Add expense"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function IncomeModal({ initial, symbol, onSave, onClose }: { initial?: Income; symbol: string; onSave: (p: Partial<Income>) => void; onClose: () => void }) {
+  const [amount, setAmount] = useState(initial?.amount?.toString() ?? "");
+  const initialCat = initial?.category ?? "";
+  const isPreset = (INCOME_CATEGORIES as readonly string[]).includes(initialCat);
+  const [categoryChoice, setCategoryChoice] = useState<string>(isPreset ? initialCat : (initialCat ? "__custom__" : "Salary"));
+  const [customCategory, setCustomCategory] = useState<string>(!isPreset && initialCat ? initialCat : "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [date, setDate] = useState(initial?.income_date ?? format(new Date(), "yyyy-MM-dd"));
+
+  const finalCategory = categoryChoice === "__custom__" ? customCategory.trim() : categoryChoice;
+  const canSave = !!amount && Number(amount) > 0 && !!finalCategory;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/30 backdrop-blur-sm sm:items-center">
+      <div className="w-full max-w-md rounded-t-3xl border bg-card p-5 shadow-glow sm:rounded-3xl">
+        <div className="mb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="grid h-7 w-7 place-items-center rounded-lg bg-success/15 text-success">
+              <ArrowDownLeft className="h-4 w-4" />
+            </div>
+            <h3 className="text-base font-semibold">{initial ? "Edit income" : "New income"}</h3>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1 hover:bg-accent"><X className="h-4 w-4" /></button>
+        </div>
+        <div className="space-y-3">
+          <div className="relative">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">{symbol}</span>
+            <input type="number" step="0.01" min="0" placeholder="Amount" value={amount} onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-xl border bg-background py-2.5 pl-10 pr-3.5 text-sm outline-none focus:border-success" />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Category</label>
+            <select value={categoryChoice} onChange={(e) => setCategoryChoice(e.target.value)}
+              className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-success">
+              {INCOME_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+              <option value="__custom__">+ Custom category…</option>
+            </select>
+          </div>
+          {categoryChoice === "__custom__" && (
+            <div>
+              <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Custom category name</label>
+              <input autoFocus placeholder="e.g. Rental, Bonus, Dividends…" value={customCategory}
+                onChange={(e) => setCustomCategory(e.target.value)}
+                className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-success" />
+            </div>
+          )}
+          <input placeholder="Note (optional)" value={description ?? ""} onChange={(e) => setDescription(e.target.value)}
+            className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-success" />
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)}
+            className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm outline-none focus:border-success" />
+        </div>
+        {categoryChoice === "__custom__" && !customCategory.trim() && (
+          <p className="mt-2 text-xs text-destructive">Please enter a category name.</p>
+        )}
+        <button disabled={!canSave}
+          onClick={() => onSave({ amount: Number(amount), category: finalCategory, description: description || null, income_date: date })}
+          className="mt-4 w-full rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 py-2.5 text-sm font-semibold text-white shadow-elegant disabled:opacity-50">
+          {initial ? "Save changes" : "Add income"}
         </button>
       </div>
     </div>

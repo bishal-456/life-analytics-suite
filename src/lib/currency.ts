@@ -15,8 +15,8 @@ const KEY = "expense_currency";
 const EVT = "expense_currency_change";
 
 export const getCurrencyCode = (): string => {
-  if (typeof window === "undefined") return "USD";
-  return localStorage.getItem(KEY) ?? "USD";
+  if (typeof window === "undefined") return "NPR";
+  return localStorage.getItem(KEY) ?? "NPR";
 };
 
 export const setCurrencyCode = (code: string) => {
@@ -26,7 +26,7 @@ export const setCurrencyCode = (code: string) => {
 };
 
 export const currencyInfo = (code: string) =>
-  CURRENCIES.find(c => c.code === code) ?? CURRENCIES[4];
+  CURRENCIES.find(c => c.code === code) ?? CURRENCIES[0];
 
 export const formatMoney = (n: number, code?: string) => {
   const c = currencyInfo(code ?? getCurrencyCode());
