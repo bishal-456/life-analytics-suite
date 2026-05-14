@@ -85,14 +85,6 @@ function LoginPage() {
 
   return (
     <AuthShell title="Welcome back" subtitle="Log in to continue tracking your life">
-      <GoogleButton label="Sign in with Google" />
-
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">or</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
-
       <form onSubmit={submit} className="space-y-4">
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
         <Field label="Password" type="password" value={password} onChange={setPassword} required />

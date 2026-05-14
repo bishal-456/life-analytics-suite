@@ -77,14 +77,6 @@ function SignupPage() {
 
   return (
     <AuthShell title="Create account" subtitle="Start your life analytics journey">
-      <GoogleButton label="Sign up with Google" />
-
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted-foreground">or</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
-
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />
