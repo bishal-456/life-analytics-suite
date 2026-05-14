@@ -3,7 +3,7 @@ import { useState, type FormEvent, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { toast } from "sonner";
-import { AuthShell, Field } from "./login";
+import { AuthShell, Field, GoogleButton } from "./login";
 import { MailCheck } from "lucide-react";
 
 export const Route = createFileRoute("/signup")({ component: SignupPage });
@@ -33,12 +33,10 @@ function SignupPage() {
     setBusy(false);
     if (error) return toast.error(error.message);
 
-    // If session is immediately available (email confirmation disabled), go to dashboard
     if (data.session) {
       toast.success("Account created! Welcome!");
       nav({ to: "/dashboard" });
     } else {
-      // Email confirmation required — show confirmation message
       setConfirmed(true);
     }
   };
@@ -79,6 +77,14 @@ function SignupPage() {
 
   return (
     <AuthShell title="Create account" subtitle="Start your life analytics journey">
+      <GoogleButton label="Sign up with Google" />
+
+      <div className="my-4 flex items-center gap-3">
+        <div className="h-px flex-1 bg-border" />
+        <span className="text-xs text-muted-foreground">or</span>
+        <div className="h-px flex-1 bg-border" />
+      </div>
+
       <form onSubmit={submit} className="space-y-4">
         <Field label="Name" value={name} onChange={setName} required />
         <Field label="Email" type="email" value={email} onChange={setEmail} required />

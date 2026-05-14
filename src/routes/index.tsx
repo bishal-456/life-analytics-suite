@@ -12,9 +12,16 @@ function Landing() {
   return (
     <div className="min-h-screen bg-background bg-gradient-hero">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary text-primary-foreground"><Activity className="h-4 w-4" /></div>
-          <span className="font-semibold tracking-tight">Life Analytics</span>
+        <div className="flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-primary text-primary-foreground">
+              <Activity className="h-4 w-4" />
+            </div>
+            <span className="font-semibold tracking-tight">Life Analytics</span>
+          </div>
+          <span className="pl-10 text-[10px] font-medium text-muted-foreground/70 tracking-wide">
+            Built by Bishal
+          </span>
         </div>
         <div className="flex items-center gap-2">
           <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-accent">Log in</Link>
