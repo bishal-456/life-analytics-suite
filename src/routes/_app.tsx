@@ -67,19 +67,37 @@ function ProfileModal({ onClose, currentAvatar, currentName, userId, onSaved }: 
           <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-accent"><X className="h-4 w-4" /></button>
         </div>
 
-        <div className="p-6 space-y-5">
+        <div className="p-5 space-y-4">
           {/* Avatar grid */}
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Choose Avatar</p>
-            <div className="grid grid-cols-8 gap-2">
-              {AVATARS.map((a) => {
-                const Icon = a.icon;
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Gradient</p>
+            <div className="grid grid-cols-8 gap-1.5">
+              {AVATARS.filter(a => a.kind === "gradient").map((a) => {
+                const isSelected = selectedAvatar === a.id;
+                const Icon = (a as any).icon;
+                return (
+                  <button key={a.id} type="button" onClick={() => setSelectedAvatar(a.id)}
+                    title={a.label}
+                    className={`relative flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${(a as any).bg} transition-all hover:scale-105 hover:shadow-md ${isSelected ? "ring-2 ring-primary ring-offset-2 scale-105 shadow-md" : ""}`}>
+                    <Icon className="h-4 w-4 text-white drop-shadow" strokeWidth={1.75} />
+                    {isSelected && (
+                      <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+                        <CheckCircle2 className="h-2.5 w-2.5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Characters</p>
+            <div className="grid grid-cols-8 gap-1.5">
+              {AVATARS.filter(a => a.kind === "person").map((a) => {
                 const isSelected = selectedAvatar === a.id;
                 return (
                   <button key={a.id} type="button" onClick={() => setSelectedAvatar(a.id)}
                     title={a.label}
-                    className={`relative flex aspect-square items-center justify-center rounded-xl bg-gradient-to-br ${a.bg} transition-all hover:scale-110 hover:shadow-md ${isSelected ? "ring-3 ring-primary ring-offset-2 scale-110 shadow-md" : ""}`}>
-                    <Icon className="h-5 w-5 text-white drop-shadow" strokeWidth={1.75} />
+                    className={`relative flex aspect-square overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-800 transition-all hover:scale-105 hover:shadow-md ${isSelected ? "ring-2 ring-primary ring-offset-2 scale-105 shadow-md" : ""}`}>
+                    <img src={(a as any).imageUrl} alt={a.label} className="h-full w-full object-cover" loading="lazy" />
                     {isSelected && (
                       <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
                         <CheckCircle2 className="h-2.5 w-2.5" />

@@ -12,34 +12,48 @@ import {
 
 export const Route = createFileRoute("/onboarding")({ component: OnboardingPage });
 
-export const AVATARS = [
-  { id: "cosmos",   label: "Cosmos",   icon: Sparkles,  bg: "from-violet-500 via-purple-600 to-indigo-700" },
-  { id: "flame",    label: "Flame",    icon: Flame,     bg: "from-orange-400 via-red-500 to-rose-600" },
-  { id: "storm",    label: "Storm",    icon: Zap,       bg: "from-yellow-400 via-amber-500 to-orange-500" },
-  { id: "ocean",    label: "Ocean",    icon: Waves,     bg: "from-cyan-400 via-blue-500 to-blue-700" },
-  { id: "forest",   label: "Forest",   icon: Leaf,      bg: "from-emerald-400 via-green-500 to-teal-600" },
-  { id: "lunar",    label: "Lunar",    icon: Moon,      bg: "from-indigo-500 via-violet-600 to-purple-700" },
-  { id: "solar",    label: "Solar",    icon: Sun,       bg: "from-amber-300 via-yellow-400 to-orange-500" },
-  { id: "summit",   label: "Summit",   icon: Mountain,  bg: "from-stone-400 via-slate-500 to-gray-700" },
-  { id: "crystal",  label: "Crystal",  icon: Gem,       bg: "from-sky-400 via-cyan-500 to-blue-600" },
-  { id: "royale",   label: "Royale",   icon: Crown,     bg: "from-yellow-400 via-amber-500 to-yellow-600" },
-  { id: "arctic",   label: "Arctic",   icon: Snowflake, bg: "from-sky-300 via-blue-400 to-indigo-500" },
-  { id: "passion",  label: "Passion",  icon: Heart,     bg: "from-rose-400 via-pink-500 to-fuchsia-600" },
-  { id: "stellar",  label: "Stellar",  icon: Star,      bg: "from-yellow-300 via-amber-400 to-orange-400" },
-  { id: "guardian", label: "Guardian", icon: Shield,    bg: "from-blue-500 via-blue-600 to-indigo-700" },
-  { id: "prism",    label: "Prism",    icon: Aperture,  bg: "from-teal-400 via-cyan-500 to-blue-500" },
-  { id: "nexus",    label: "Nexus",    icon: Hexagon,   bg: "from-purple-400 via-violet-500 to-indigo-600" },
-] as const;
+type AvatarDef =
+  | { id: string; label: string; kind: "gradient"; icon: any; bg: string }
+  | { id: string; label: string; kind: "person"; imageUrl: string };
 
-export type AvatarId = typeof AVATARS[number]["id"];
+export const AVATARS: AvatarDef[] = [
+  { id: "cosmos",   label: "Cosmos",   kind: "gradient", icon: Sparkles,  bg: "from-violet-500 via-purple-600 to-indigo-700" },
+  { id: "flame",    label: "Flame",    kind: "gradient", icon: Flame,     bg: "from-orange-400 via-red-500 to-rose-600" },
+  { id: "storm",    label: "Storm",    kind: "gradient", icon: Zap,       bg: "from-yellow-400 via-amber-500 to-orange-500" },
+  { id: "ocean",    label: "Ocean",    kind: "gradient", icon: Waves,     bg: "from-cyan-400 via-blue-500 to-blue-700" },
+  { id: "forest",   label: "Forest",   kind: "gradient", icon: Leaf,      bg: "from-emerald-400 via-green-500 to-teal-600" },
+  { id: "lunar",    label: "Lunar",    kind: "gradient", icon: Moon,      bg: "from-indigo-500 via-violet-600 to-purple-700" },
+  { id: "solar",    label: "Solar",    kind: "gradient", icon: Sun,       bg: "from-amber-300 via-yellow-400 to-orange-500" },
+  { id: "summit",   label: "Summit",   kind: "gradient", icon: Mountain,  bg: "from-stone-400 via-slate-500 to-gray-700" },
+  { id: "crystal",  label: "Crystal",  kind: "gradient", icon: Gem,       bg: "from-sky-400 via-cyan-500 to-blue-600" },
+  { id: "royale",   label: "Royale",   kind: "gradient", icon: Crown,     bg: "from-yellow-400 via-amber-500 to-yellow-600" },
+  { id: "arctic",   label: "Arctic",   kind: "gradient", icon: Snowflake, bg: "from-sky-300 via-blue-400 to-indigo-500" },
+  { id: "passion",  label: "Passion",  kind: "gradient", icon: Heart,     bg: "from-rose-400 via-pink-500 to-fuchsia-600" },
+  { id: "stellar",  label: "Stellar",  kind: "gradient", icon: Star,      bg: "from-yellow-300 via-amber-400 to-orange-400" },
+  { id: "guardian", label: "Guardian", kind: "gradient", icon: Shield,    bg: "from-blue-500 via-blue-600 to-indigo-700" },
+  { id: "prism",    label: "Prism",    kind: "gradient", icon: Aperture,  bg: "from-teal-400 via-cyan-500 to-blue-500" },
+  { id: "nexus",    label: "Nexus",    kind: "gradient", icon: Hexagon,   bg: "from-purple-400 via-violet-500 to-indigo-600" },
+  { id: "p-bizman",     label: "Executive",   kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=BusinessManSuit&backgroundColor=e8edf4&clothesColor=3c4a6e" },
+  { id: "p-casual",     label: "Casual",      kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=CasualDarkSweater&backgroundColor=e8edf4&clothesColor=2d3748" },
+  { id: "p-woman-pro",  label: "Pro Woman",   kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=ProfessionalWomanBlue&backgroundColor=e8f0f4" },
+  { id: "p-artist",     label: "Artist",      kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=ArtistHatMustache&backgroundColor=f0ece8" },
+  { id: "p-bizwomen",   label: "Manager",     kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=BusinessWomanDark&backgroundColor=edf0f4" },
+  { id: "p-reader",     label: "Bookworm",    kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=ReaderBookStudent&backgroundColor=e8f4ec" },
+  { id: "p-prof-m",     label: "Professor",   kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=ProfessorGlassesAcademic&backgroundColor=e8edf4" },
+  { id: "p-tech-w",     label: "Tech Lead",   kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=TechLeadWomanPony&backgroundColor=ece8f4" },
+  { id: "p-gamer",      label: "Gamer",       kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=GamerHeadphonesLaptop&backgroundColor=e8f0f4" },
+  { id: "p-shortw",     label: "Creative",    kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=CreativeShortHairTeal&backgroundColor=e8f4f0" },
+  { id: "p-exec-m",     label: "Director",    kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=DirectorSuitGreenTie&backgroundColor=e8edf4" },
+  { id: "p-athlete-w",  label: "Athlete",     kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=AthleteWomanCrossed&backgroundColor=f4ece8" },
+  { id: "p-doctor",     label: "Doctor",      kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=DoctorLabCoatGlasses&backgroundColor=e8f4f4" },
+  { id: "p-office",     label: "Officer",     kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=OfficeManBlueShirt&backgroundColor=e8f0f4" },
+  { id: "p-brown",      label: "Casual Guy",  kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=CasualManBrownVneck&backgroundColor=f0ece8" },
+  { id: "p-bunw",       label: "Designer",    kind: "person", imageUrl: "https://api.dicebear.com/9.x/avataaars/svg?seed=DesignerBunHairPen&backgroundColor=f4e8f0" },
+];
 
-const ICON_SIZES = {
-  xs: "h-3.5 w-3.5",
-  sm: "h-4 w-4",
-  md: "h-5 w-5",
-  lg: "h-8 w-8",
-};
+export type AvatarId = string;
 
+const ICON_SIZES = { xs: "h-3.5 w-3.5", sm: "h-4 w-4", md: "h-5 w-5", lg: "h-8 w-8" };
 const CONTAINER_SIZES = {
   xs: "h-7 w-7 rounded-xl",
   sm: "h-9 w-9 rounded-xl",
@@ -48,7 +62,21 @@ const CONTAINER_SIZES = {
 };
 
 export function AvatarDisplay({ avatar, size = "md" }: { avatar: string | null; size?: "xs" | "sm" | "md" | "lg" }) {
-  const found = AVATARS.find((a) => a.id === avatar) ?? AVATARS[0];
+  const found = AVATARS.find(a => a.id === avatar) ?? AVATARS[0];
+
+  if (found.kind === "person") {
+    return (
+      <div className={`shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800 ${CONTAINER_SIZES[size]} shadow-md`}>
+        <img
+          src={found.imageUrl}
+          alt={found.label}
+          className="h-full w-full object-cover"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
   const Icon = found.icon;
   return (
     <div className={`grid shrink-0 place-items-center bg-gradient-to-br ${found.bg} ${CONTAINER_SIZES[size]} shadow-md`}>
@@ -56,6 +84,50 @@ export function AvatarDisplay({ avatar, size = "md" }: { avatar: string | null; 
     </div>
   );
 }
+
+function AvatarButton({
+  a, isSelected, onClick, size = "md",
+}: {
+  a: AvatarDef;
+  isSelected: boolean;
+  onClick: () => void;
+  size?: "sm" | "md";
+}) {
+  const baseClass = `group relative flex aspect-square items-center justify-center transition-all hover:scale-105 hover:shadow-lg ${
+    isSelected ? "ring-4 ring-primary ring-offset-2 scale-105 shadow-lg" : "shadow-sm"
+  }`;
+
+  if (a.kind === "person") {
+    return (
+      <button type="button" onClick={onClick} title={a.label}
+        className={`${baseClass} overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-800`}>
+        <img src={a.imageUrl} alt={a.label} className="h-full w-full object-cover" loading="lazy" />
+        {isSelected && (
+          <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+            <CheckCircle2 className="h-3.5 w-3.5" />
+          </span>
+        )}
+      </button>
+    );
+  }
+
+  const Icon = a.icon;
+  return (
+    <button type="button" onClick={onClick} title={a.label}
+      className={`${baseClass} flex-col gap-1 rounded-2xl bg-gradient-to-br ${a.bg}`}>
+      <Icon className={`${size === "sm" ? "h-5 w-5" : "h-7 w-7"} text-white drop-shadow`} strokeWidth={1.5} />
+      {size !== "sm" && <span className="text-[10px] font-semibold text-white/90 drop-shadow">{a.label}</span>}
+      {isSelected && (
+        <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+        </span>
+      )}
+    </button>
+  );
+}
+
+const GRADIENT_AVATARS = AVATARS.filter(a => a.kind === "gradient");
+const PERSON_AVATARS = AVATARS.filter(a => a.kind === "person");
 
 function OnboardingPage() {
   const nav = useNavigate();
@@ -92,8 +164,6 @@ function OnboardingPage() {
     nav({ to: "/dashboard" });
   };
 
-  const currentAvatar = AVATARS.find((a) => a.id === selectedAvatar) ?? AVATARS[0];
-
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background bg-gradient-hero px-5 py-10">
       <div className="mb-8 flex items-center gap-2">
@@ -104,6 +174,7 @@ function OnboardingPage() {
       </div>
 
       <div className="w-full max-w-lg rounded-3xl border bg-card p-6 shadow-elegant sm:p-8">
+        {/* Step indicators */}
         <div className="mb-6 flex items-center gap-3">
           <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-all ${step === "avatar" ? "bg-gradient-primary text-primary-foreground" : "bg-success text-white"}`}>
             {step === "name" ? <CheckCircle2 className="h-4 w-4" /> : "1"}
@@ -117,33 +188,26 @@ function OnboardingPage() {
             <h1 className="text-2xl font-bold tracking-tight">Pick your avatar</h1>
             <p className="mt-1 text-sm text-muted-foreground">This represents you across the app</p>
 
-            <div className="mt-5 grid grid-cols-4 gap-2.5">
-              {AVATARS.map((a) => {
-                const Icon = a.icon;
-                const isSelected = selectedAvatar === a.id;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    onClick={() => setSelectedAvatar(a.id)}
-                    className={`group relative flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl bg-gradient-to-br ${a.bg} transition-all hover:scale-105 hover:shadow-lg ${isSelected ? "ring-4 ring-primary ring-offset-2 scale-105 shadow-lg" : "shadow-sm"}`}
-                  >
-                    <Icon className="h-7 w-7 text-white drop-shadow" strokeWidth={1.5} />
-                    <span className="text-[10px] font-semibold text-white/90 drop-shadow">{a.label}</span>
-                    {isSelected && (
-                      <span className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground shadow">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+            {/* Gradient avatars */}
+            <p className="mt-5 mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Gradient</p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {GRADIENT_AVATARS.map(a => (
+                <AvatarButton key={a.id} a={a} isSelected={selectedAvatar === a.id} onClick={() => setSelectedAvatar(a.id)} />
+              ))}
+            </div>
+
+            {/* Person avatars */}
+            <p className="mt-4 mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Characters</p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {PERSON_AVATARS.map(a => (
+                <AvatarButton key={a.id} a={a} isSelected={selectedAvatar === a.id} onClick={() => setSelectedAvatar(a.id)} />
+              ))}
             </div>
 
             <div className="mt-5 flex items-center gap-4 rounded-2xl bg-secondary/50 px-4 py-3">
               <AvatarDisplay avatar={selectedAvatar} size="lg" />
               <div>
-                <div className="text-base font-bold">{currentAvatar.label}</div>
+                <div className="text-base font-bold">{AVATARS.find(a => a.id === selectedAvatar)?.label ?? "Avatar"}</div>
                 <div className="text-xs text-muted-foreground">Your selected avatar</div>
               </div>
             </div>
