@@ -118,18 +118,22 @@ function ExpensesPage() {
     <div>
       <PageHeader title="Expenses"
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <select value={currency} onChange={(e) => setCurrency(e.target.value)}
-              className="rounded-xl border bg-background px-2.5 py-2 text-xs font-medium outline-none focus:border-primary">
+              className="rounded-xl border bg-background px-2 py-2 text-xs font-medium outline-none focus:border-primary sm:px-2.5">
               {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.symbol} {c.code}</option>)}
             </select>
             <button onClick={() => setShowAddIncome(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-3 py-2 text-sm font-semibold text-white shadow-elegant">
-              <ArrowDownLeft className="h-4 w-4" /> Add Income
+              className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 px-2.5 py-2 text-xs font-semibold text-white shadow-elegant sm:gap-1.5 sm:px-3 sm:text-sm">
+              <ArrowDownLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Add Income</span>
+              <span className="sm:hidden">Income</span>
             </button>
             <button onClick={() => setShowAdd(true)}
-              className="flex items-center gap-1.5 rounded-xl bg-gradient-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
-              <Plus className="h-4 w-4" /> Add Expense
+              className="flex items-center gap-1 rounded-xl bg-gradient-primary px-2.5 py-2 text-xs font-semibold text-primary-foreground shadow-elegant sm:gap-1.5 sm:px-3 sm:text-sm">
+              <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Add Expense</span>
+              <span className="sm:hidden">Expense</span>
             </button>
           </div>
         } />
@@ -142,28 +146,30 @@ function ExpensesPage() {
           <button onClick={() => setMonth(addMonths(month, 1))} className="rounded-lg p-1.5 hover:bg-accent"><ChevronRight className="h-4 w-4" /></button>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-3">
-          <div className="rounded-xl bg-destructive/8 p-3">
-            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-destructive/70">
-              <ArrowUpRight className="h-3 w-3" /> Expenses
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className="rounded-xl bg-destructive/8 p-2 sm:p-3">
+            <div className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-destructive/70 sm:text-[10px]">
+              <ArrowUpRight className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+              <span className="truncate">Expenses</span>
             </div>
-            <div className="mt-1 text-lg font-bold text-destructive">{fmt(curInfo.symbol, total, decimals)}</div>
+            <div className="mt-1 break-all text-sm font-bold leading-tight text-destructive sm:text-lg">{fmt(curInfo.symbol, total, decimals)}</div>
             {prevTotal > 0 && (
-              <div className={`mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold ${delta > 0 ? "text-destructive" : "text-success"}`}>
+              <div className={`mt-0.5 hidden items-center gap-0.5 text-[10px] font-semibold sm:flex ${delta > 0 ? "text-destructive" : "text-success"}`}>
                 {delta > 0 ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                {Math.abs(delta).toFixed(0)}% vs last month
+                {Math.abs(delta).toFixed(0)}% vs last mo
               </div>
             )}
           </div>
-          <div className="rounded-xl bg-success/8 p-3">
-            <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-success/70">
-              <ArrowDownLeft className="h-3 w-3" /> Income
+          <div className="rounded-xl bg-success/8 p-2 sm:p-3">
+            <div className="flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-success/70 sm:text-[10px]">
+              <ArrowDownLeft className="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+              <span className="truncate">Income</span>
             </div>
-            <div className="mt-1 text-lg font-bold text-success">{fmt(curInfo.symbol, totalIncome, decimals)}</div>
+            <div className="mt-1 break-all text-sm font-bold leading-tight text-success sm:text-lg">{fmt(curInfo.symbol, totalIncome, decimals)}</div>
           </div>
-          <div className={`rounded-xl p-3 ${net >= 0 ? "bg-primary/8" : "bg-destructive/8"}`}>
-            <div className={`text-[10px] font-semibold uppercase tracking-wide ${net >= 0 ? "text-primary/70" : "text-destructive/70"}`}>Net</div>
-            <div className={`mt-1 text-lg font-bold ${net >= 0 ? "text-primary" : "text-destructive"}`}>
+          <div className={`rounded-xl p-2 sm:p-3 ${net >= 0 ? "bg-primary/8" : "bg-destructive/8"}`}>
+            <div className={`text-[9px] font-semibold uppercase tracking-wide sm:text-[10px] ${net >= 0 ? "text-primary/70" : "text-destructive/70"}`}>Net</div>
+            <div className={`mt-1 break-all text-sm font-bold leading-tight sm:text-lg ${net >= 0 ? "text-primary" : "text-destructive"}`}>
               {net >= 0 ? "+" : ""}{fmt(curInfo.symbol, net, decimals)}
             </div>
           </div>
@@ -215,17 +221,17 @@ function ExpensesPage() {
             const Icon = ICONS[e.category] ?? Wallet;
             const col = INCOME_COLORS[e.category] ?? "var(--color-success)";
             return (
-              <div key={e.id} className="flex items-center gap-3 rounded-xl bg-success/5 border border-success/10 p-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${col} 15%, transparent)`, color: col }}>
-                  <Icon className="h-4 w-4" />
+              <div key={e.id} className="flex items-center gap-2 rounded-xl border border-success/10 bg-success/5 p-2 sm:gap-3 sm:p-2.5">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-9 sm:w-9" style={{ background: `color-mix(in oklab, ${col} 15%, transparent)`, color: col }}>
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{e.description || e.category}</div>
-                  <div className="text-xs text-muted-foreground">{e.category} · {format(new Date(e.income_date), "MMM d")}</div>
+                  <div className="truncate text-xs font-medium sm:text-sm">{e.description || e.category}</div>
+                  <div className="text-[10px] text-muted-foreground sm:text-xs">{e.category} · {format(new Date(e.income_date), "MMM d")}</div>
                 </div>
-                <div className="text-sm font-semibold text-success">{fmt(curInfo.symbol, Number(e.amount), decimals)}</div>
-                <button onClick={() => setEditingIncome(e)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
-                <button onClick={() => removeIncome(e.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                <div className="shrink-0 text-xs font-semibold text-success sm:text-sm">{fmt(curInfo.symbol, Number(e.amount), decimals)}</div>
+                <button onClick={() => setEditingIncome(e)} className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground sm:p-1.5"><Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></button>
+                <button onClick={() => removeIncome(e.id)} className="rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:p-1.5"><Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></button>
               </div>
             );
           })}
@@ -243,17 +249,17 @@ function ExpensesPage() {
             const Icon = ICONS[e.category] ?? Package;
             const col = colorFor(e.category);
             return (
-              <div key={e.id} className="flex items-center gap-3 rounded-xl bg-secondary/40 p-2.5">
-                <div className="grid h-9 w-9 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${col} 15%, transparent)`, color: col }}>
-                  <Icon className="h-4 w-4" />
+              <div key={e.id} className="flex items-center gap-2 rounded-xl bg-secondary/40 p-2 sm:gap-3 sm:p-2.5">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg sm:h-9 sm:w-9" style={{ background: `color-mix(in oklab, ${col} 15%, transparent)`, color: col }}>
+                  <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{e.description || e.category}</div>
-                  <div className="text-xs text-muted-foreground">{e.category} · {format(new Date(e.expense_date), "MMM d")}</div>
+                  <div className="truncate text-xs font-medium sm:text-sm">{e.description || e.category}</div>
+                  <div className="text-[10px] text-muted-foreground sm:text-xs">{e.category} · {format(new Date(e.expense_date), "MMM d")}</div>
                 </div>
-                <div className="text-sm font-semibold">{fmt(curInfo.symbol, Number(e.amount), decimals)}</div>
-                <button onClick={() => setEditing(e)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
-                <button onClick={() => remove(e.id)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                <div className="shrink-0 text-xs font-semibold sm:text-sm">{fmt(curInfo.symbol, Number(e.amount), decimals)}</div>
+                <button onClick={() => setEditing(e)} className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground sm:p-1.5"><Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></button>
+                <button onClick={() => remove(e.id)} className="rounded-lg p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:p-1.5"><Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" /></button>
               </div>
             );
           })}

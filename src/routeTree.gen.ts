@@ -17,6 +17,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppPlannerRouteImport } from './routes/_app/planner'
 import { Route as AppNotesRouteImport } from './routes/_app/notes'
@@ -65,6 +66,11 @@ const IndexRoute = IndexRouteImport.update({
 const AppTasksRoute = AppTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
 const AppReportsRoute = AppReportsRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/notes': typeof AppNotesRoute
   '/planner': typeof AppPlannerRoute
   '/reports': typeof AppReportsRoute
+  '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/insights/$date': typeof AppInsightsDateRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -152,6 +159,7 @@ export interface FileRoutesByTo {
   '/notes': typeof AppNotesRoute
   '/planner': typeof AppPlannerRoute
   '/reports': typeof AppReportsRoute
+  '/settings': typeof AppSettingsRoute
   '/tasks': typeof AppTasksRoute
   '/insights/$date': typeof AppInsightsDateRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -173,6 +181,7 @@ export interface FileRoutesById {
   '/_app/notes': typeof AppNotesRoute
   '/_app/planner': typeof AppPlannerRoute
   '/_app/reports': typeof AppReportsRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/tasks': typeof AppTasksRoute
   '/_app/insights_/$date': typeof AppInsightsDateRoute
   '/auth/google/callback': typeof AuthGoogleCallbackRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/planner'
     | '/reports'
+    | '/settings'
     | '/tasks'
     | '/insights/$date'
     | '/auth/google/callback'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/notes'
     | '/planner'
     | '/reports'
+    | '/settings'
     | '/tasks'
     | '/insights/$date'
     | '/auth/google/callback'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/_app/notes'
     | '/_app/planner'
     | '/_app/reports'
+    | '/_app/settings'
     | '/_app/tasks'
     | '/_app/insights_/$date'
     | '/auth/google/callback'
@@ -305,6 +317,13 @@ declare module '@tanstack/react-router' {
       path: '/tasks'
       fullPath: '/tasks'
       preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/reports': {
@@ -389,6 +408,7 @@ interface AppRouteChildren {
   AppNotesRoute: typeof AppNotesRoute
   AppPlannerRoute: typeof AppPlannerRoute
   AppReportsRoute: typeof AppReportsRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppTasksRoute: typeof AppTasksRoute
   AppInsightsDateRoute: typeof AppInsightsDateRoute
 }
@@ -402,6 +422,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppNotesRoute: AppNotesRoute,
   AppPlannerRoute: AppPlannerRoute,
   AppReportsRoute: AppReportsRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppTasksRoute: AppTasksRoute,
   AppInsightsDateRoute: AppInsightsDateRoute,
 }

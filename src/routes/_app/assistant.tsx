@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { PageHeader, Card } from "@/components/ui-kit";
 import {
   Bed, Dumbbell, Smartphone, BookOpen, Briefcase, Utensils, Users, Sparkles,
   Brain, Sun, Moon, HeartPulse, Coffee, GraduationCap, Code2, Plus, Trash2, RefreshCw,
   Baby, Music, Plane, PenTool, Stethoscope, ShieldCheck, Building2, Leaf, Mountain, Globe,
+  X, Pencil, Check, ChevronRight, ListPlus, ListChecks,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/use-auth";
+import { format } from "date-fns";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/assistant")({ component: Assistant });
 
@@ -412,147 +417,260 @@ const TIPS = [
   { icon: Moon, title: "Wind-down 60 min before bed", body: "Dim lights, no screens, light reading. Sleep onset improves dramatically." },
 ];
 
-function Assistant() {
-  const [activeId, setActiveId] = useState<string>(PRESETS[0].id);
-  const [extras, setExtras] = useState<{ label: string; hours: number }[]>([]);
+type EditableBlock = Block & { _key: string };
+
+function PresetModal({ preset, onClose, userId }: { preset: Preset; onClose: () => void; userId: string }) {
+  const [blocks, setBlocks] = useState<EditableBlock[]>(
+    preset.blocks.map((b, i) => ({ ...b, _key: `${preset.id}-${i}` }))
+  );
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [editHours, setEditHours] = useState("");
   const [newLabel, setNewLabel] = useState("");
   const [newHours, setNewHours] = useState<number>(0.5);
+  const [adding, setAdding] = useState<Record<string, boolean>>({});
+  const [addedAll, setAddedAll] = useState(false);
 
-  const preset = PRESETS.find(p => p.id === activeId)!;
-  const allBlocks = useMemo(
-    () => [...preset.blocks, ...extras.map(e => ({ ...e, icon: Plus, tone: "text-primary bg-primary/10", tip: "Your custom block." }))],
-    [preset, extras]
-  );
-  const total = allBlocks.reduce((s, b) => s + b.hours, 0);
+  const total = blocks.reduce((s, b) => s + b.hours, 0);
   const remaining = +(24 - total).toFixed(2);
 
-  const addExtra = () => {
+  const startEdit = (i: number) => { setEditingIdx(i); setEditHours(String(blocks[i].hours)); };
+  const saveEdit = (i: number) => {
+    const v = parseFloat(editHours);
+    if (!isNaN(v) && v > 0) setBlocks(arr => arr.map((b, idx) => idx === i ? { ...b, hours: v } : b));
+    setEditingIdx(null);
+  };
+  const deleteBlock = (i: number) => setBlocks(arr => arr.filter((_, idx) => idx !== i));
+
+  const addCustom = () => {
     const label = newLabel.trim();
     if (!label || newHours <= 0) return;
-    setExtras(x => [...x, { label, hours: Number(newHours) }]);
+    const key = `custom-${Date.now()}`;
+    setBlocks(arr => [...arr, { label, hours: Number(newHours), icon: Plus, tone: "text-primary bg-primary/10", tip: "Custom block.", _key: key }]);
     setNewLabel(""); setNewHours(0.5);
   };
 
+  const addToTask = async (b: EditableBlock) => {
+    setAdding(a => ({ ...a, [b._key]: true }));
+    const total_mins = Math.round(b.hours * 60);
+    const { error } = await supabase.from("tasks").insert({
+      user_id: userId,
+      title: b.label,
+      duration_minutes: total_mins,
+      task_date: format(new Date(), "yyyy-MM-dd"),
+    });
+    setAdding(a => ({ ...a, [b._key]: false }));
+    if (error) toast.error(error.message);
+    else toast.success(`"${b.label}" added to Tasks`);
+  };
+
+  const addAllToTasks = async () => {
+    setAddedAll(true);
+    const today = format(new Date(), "yyyy-MM-dd");
+    const inserts = blocks.map(b => ({
+      user_id: userId,
+      title: b.label,
+      duration_minutes: Math.round(b.hours * 60),
+      task_date: today,
+    }));
+    const { error } = await supabase.from("tasks").insert(inserts);
+    setAddedAll(false);
+    if (error) toast.error(error.message);
+    else { toast.success(`${blocks.length} tasks added!`); onClose(); }
+  };
+
   return (
-    <div>
-      <PageHeader title="Helper / Assistant" subtitle="Reference time-tables for a healthier, more focused day." />
-
-      {/* Preset picker */}
-      <Card>
-        <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-sm font-semibold">Pick a reference schedule</h3>
-          <button
-            onClick={() => setExtras([])}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
-          ><RefreshCw className="h-3 w-3" /> Reset extras</button>
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {PRESETS.map(p => {
-            const active = p.id === activeId;
-            return (
-              <button
-                key={p.id}
-                onClick={() => setActiveId(p.id)}
-                className={`rounded-xl border p-3 text-left transition ${active ? "border-primary bg-gradient-primary/10 shadow-elegant" : "hover:bg-accent"}`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-xl">{p.emoji}</span>
-                  <span className="font-semibold">{p.name}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">{p.tagline}</p>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
-
-      {/* Time allocation */}
-      <Card className="mt-4">
-        <div className="mb-4 flex items-end justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold">{preset.emoji} {preset.name} — 24-hour breakdown</h3>
-            <p className="text-xs text-muted-foreground">{preset.tagline}</p>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/40 backdrop-blur-sm sm:items-center" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl border bg-card shadow-glow sm:max-h-[88vh] sm:rounded-3xl">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl">{preset.emoji}</span>
+            <div>
+              <h2 className="text-sm font-bold">{preset.name}</h2>
+              <p className="text-xs text-muted-foreground">{preset.tagline}</p>
+            </div>
           </div>
-          <div className="text-right">
-            <div className="text-xs text-muted-foreground">Allocated</div>
-            <div className={`text-lg font-bold ${total > 24 ? "text-destructive" : "text-gradient"}`}>{total} / 24 h</div>
-            <div className="text-[11px] text-muted-foreground">{remaining >= 0 ? `${remaining} h free` : `${Math.abs(remaining)} h over`}</div>
+          <button onClick={onClose} className="rounded-lg p-1.5 hover:bg-accent"><X className="h-4 w-4" /></button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-5 py-4">
+          {/* Visual bar */}
+          <div className="mb-1 flex h-2.5 w-full overflow-hidden rounded-full bg-muted">
+            {blocks.map(b => (
+              <div key={b._key} title={`${b.label} • ${b.hours}h`}
+                className={b.tone.split(" ").find(c => c.startsWith("bg-")) ?? "bg-primary"}
+                style={{ width: `${Math.min(100, (b.hours / 24) * 100)}%` }} />
+            ))}
           </div>
-        </div>
+          <div className="mb-4 flex items-center justify-between text-[11px] text-muted-foreground">
+            <span>{total} / 24 h allocated</span>
+            <span className={remaining < 0 ? "text-destructive font-medium" : ""}>
+              {remaining >= 0 ? `${remaining} h free` : `${Math.abs(remaining)} h over`}
+            </span>
+          </div>
 
-        {/* Stacked bar */}
-        <div className="mb-4 flex h-3 w-full overflow-hidden rounded-full bg-muted">
-          {allBlocks.map((b, i) => (
-            <div key={i} title={`${b.label} • ${b.hours}h`}
-              className={b.tone.split(" ").find(c => c.startsWith("bg-")) ?? "bg-primary"}
-              style={{ width: `${Math.min(100, (b.hours / 24) * 100)}%` }} />
-          ))}
-        </div>
-
-        <div className="space-y-2">
-          {allBlocks.map((b, i) => {
-            const Icon = b.icon;
-            const isExtra = i >= preset.blocks.length;
-            return (
-              <div key={i} className="flex items-start gap-3 rounded-xl bg-secondary/40 px-3 py-2.5">
-                <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${b.tone}`}><Icon className="h-4 w-4" /></div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-sm font-semibold">{b.label}</div>
-                    <div className="text-sm font-bold tabular-nums">{b.hours} h</div>
+          {/* Blocks */}
+          <div className="space-y-2">
+            {blocks.map((b, i) => {
+              const Icon = b.icon;
+              const isEditing = editingIdx === i;
+              const isAdding = adding[b._key];
+              return (
+                <div key={b._key} className="flex items-start gap-2 rounded-xl bg-secondary/40 px-3 py-2.5">
+                  <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${b.tone}`}>
+                    <Icon className="h-4 w-4" />
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{b.tip}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1 truncate text-sm font-semibold">{b.label}</div>
+                      {isEditing ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            autoFocus
+                            type="number" min={0.25} step={0.25}
+                            value={editHours}
+                            onChange={e => setEditHours(e.target.value)}
+                            onKeyDown={e => { if (e.key === "Enter") saveEdit(i); if (e.key === "Escape") setEditingIdx(null); }}
+                            className="w-16 rounded-lg border bg-background px-2 py-1 text-sm outline-none focus:border-primary"
+                          />
+                          <span className="text-xs text-muted-foreground">h</span>
+                          <button onClick={() => saveEdit(i)} className="rounded-lg p-1 text-success hover:bg-success/10">
+                            <Check className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <span className="text-sm font-bold tabular-nums">{b.hours} h</span>
+                          <button onClick={() => startEdit(i)} className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-foreground">
+                            <Pencil className="h-3 w-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{b.tip}</p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 pt-0.5">
+                    <button
+                      onClick={() => addToTask(b)}
+                      disabled={isAdding}
+                      title="Add to Tasks"
+                      className="flex items-center gap-1 rounded-lg border border-primary/30 bg-primary/8 px-2 py-1 text-[10px] font-semibold text-primary transition hover:bg-primary/15 disabled:opacity-50"
+                    >
+                      <ListPlus className="h-3 w-3" />
+                      {isAdding ? "…" : "Add"}
+                    </button>
+                    <button onClick={() => deleteBlock(i)} className="rounded-lg p-1 text-muted-foreground hover:bg-accent hover:text-destructive">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
-                {isExtra && (
-                  <button onClick={() => setExtras(x => x.filter((_, idx) => idx !== i - preset.blocks.length))}
-                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-accent hover:text-destructive">
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Add custom block */}
-        <div className="mt-4 rounded-xl border border-dashed p-3">
-          <div className="mb-2 text-xs font-semibold text-muted-foreground">Add your own block</div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              value={newLabel} onChange={e => setNewLabel(e.target.value)}
-              placeholder="e.g. Language practice"
-              className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-            <input
-              type="number" min={0.25} step={0.25} value={newHours}
-              onChange={e => setNewHours(Number(e.target.value))}
-              className="w-28 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-            <button onClick={addExtra}
-              className="inline-flex items-center justify-center gap-1 rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-elegant">
-              <Plus className="h-4 w-4" /> Add
-            </button>
+              );
+            })}
           </div>
-        </div>
-      </Card>
 
-      {/* Wellness tips */}
-      <Card className="mt-4">
-        <h3 className="mb-3 text-sm font-semibold">Important things to remember</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {TIPS.map(({ icon: Icon, title, body }) => (
-            <div key={title} className="flex gap-3 rounded-xl border bg-card/50 p-3">
-              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gradient-primary text-primary-foreground">
-                <Icon className="h-4 w-4" />
-              </div>
-              <div>
-                <div className="text-sm font-semibold">{title}</div>
-                <p className="mt-0.5 text-xs text-muted-foreground">{body}</p>
+          {/* Add custom block */}
+          <div className="mt-4 rounded-xl border border-dashed p-3">
+            <div className="mb-2 text-xs font-semibold text-muted-foreground">Add a custom block</div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                value={newLabel} onChange={e => setNewLabel(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") addCustom(); }}
+                placeholder="e.g. Language practice"
+                className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+              />
+              <div className="flex gap-2">
+                <input
+                  type="number" min={0.25} step={0.25} value={newHours}
+                  onChange={e => setNewHours(Number(e.target.value))}
+                  className="w-20 rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+                <button onClick={addCustom} disabled={!newLabel.trim() || newHours <= 0}
+                  className="rounded-lg bg-gradient-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">
+                  <Plus className="h-4 w-4" />
+                </button>
               </div>
             </div>
-          ))}
+          </div>
         </div>
-      </Card>
+
+        {/* Footer */}
+        <div className="shrink-0 border-t px-5 py-4">
+          <button
+            onClick={addAllToTasks}
+            disabled={addedAll || blocks.length === 0}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-primary py-2.5 text-sm font-semibold text-primary-foreground shadow-elegant disabled:opacity-50"
+          >
+            <ListChecks className="h-4 w-4" />
+            {addedAll ? "Adding all…" : `Add all ${blocks.length} blocks to Tasks`}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
+
+function Assistant() {
+  const { user } = useAuth();
+  const [selectedPreset, setSelectedPreset] = useState<Preset | null>(null);
+
+  return (
+    <div>
+      <PageHeader title="Helper / Assistant" subtitle="Click a schedule to view, edit, and add blocks to your tasks." />
+
+      {/* Preset picker */}
+      <Card>
+        <h3 className="mb-3 text-sm font-semibold">Reference schedules — tap one to open</h3>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {PRESETS.map(p => (
+            <button
+              key={p.id}
+              onClick={() => setSelectedPreset(p)}
+              className="group rounded-xl border p-3 text-left transition hover:border-primary/50 hover:bg-accent hover:shadow-sm"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-xl">{p.emoji}</span>
+                  <span className="font-semibold text-sm">{p.name}</span>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition group-hover:translate-x-0.5 group-hover:text-primary" />
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">{p.tagline}</p>
+              <p className="mt-1.5 text-[10px] font-medium text-primary/70">{p.blocks.length} time blocks · {p.blocks.reduce((s, b) => s + b.hours, 0)} h mapped</p>
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {/* Tips */}
+      <Card className="mt-4">
+        <h3 className="mb-3 text-sm font-semibold">Science-backed tips</h3>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {TIPS.map((t, i) => {
+            const Icon = t.icon;
+            return (
+              <div key={i} className="flex gap-3 rounded-xl bg-secondary/40 p-3">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <Icon className="h-3.5 w-3.5" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold">{t.title}</div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{t.body}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {selectedPreset && user && (
+        <PresetModal
+          preset={selectedPreset}
+          userId={user.id}
+          onClose={() => setSelectedPreset(null)}
+        />
+      )}
+    </div>
+  );
+}
+

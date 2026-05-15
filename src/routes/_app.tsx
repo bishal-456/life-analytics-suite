@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import {
   LayoutDashboard, ListChecks, Smile, Wallet, Sparkles,
   CalendarDays, NotebookPen, FileBarChart, Sun, Moon, LogOut,
-  Activity, Menu, X, LifeBuoy, Pencil, Loader2, CheckCircle2, User,
+  Activity, Menu, X, LifeBuoy, Pencil, Loader2, CheckCircle2, User, Settings,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_app")({ component: AppLayout });
@@ -24,6 +24,7 @@ const NAV = [
   { to: "/planner", label: "Planner", icon: CalendarDays },
   { to: "/notes", label: "Notes", icon: NotebookPen },
   { to: "/reports", label: "Reports", icon: FileBarChart },
+  { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 function ProfileModal({ onClose, currentAvatar, currentName, userId, onSaved }: {
