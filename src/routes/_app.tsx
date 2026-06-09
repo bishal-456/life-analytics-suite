@@ -143,6 +143,19 @@ function AppLayout() {
   const [showProfile, setShowProfile] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
 
+  // Keep-alive ping: prevents Supabase free-tier project from pausing.
+  // Runs once per session; a lightweight query counts as activity.
+  useEffect(() => {
+    const key = "supabase_keepalive";
+    const last = localStorage.getItem(key);
+    const now = Date.now();
+    if (!last || now - Number(last) > 24 * 60 * 60 * 1000) {
+      supabase.from("profiles").select("id").limit(1).then(() => {
+        localStorage.setItem(key, String(now));
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (loading) return;
     if (!user) { nav({ to: "/login" }); return; }
