@@ -64,12 +64,23 @@ function LoginPage() {
     e.preventDefault();
     setBusy(true);
     setUnconfirmed(false);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    let result: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>;
+    try {
+      result = await supabase.auth.signInWithPassword({ email, password });
+    } catch (err: any) {
+      setBusy(false);
+      toast.error("Connection failed. Your Supabase project may be paused — visit app.supabase.com to restore it.");
+      return;
+    }
     setBusy(false);
+    const { error } = result;
     if (error) {
       if (error.message.toLowerCase().includes("email not confirmed")) {
         setUnconfirmed(true);
         return;
+      }
+      if (error.message.toLowerCase().includes("fetch") || error.message.toLowerCase().includes("network")) {
+        return toast.error("Connection failed. Your Supabase project may be paused — visit app.supabase.com to restore it.");
       }
       return toast.error(error.message);
     }

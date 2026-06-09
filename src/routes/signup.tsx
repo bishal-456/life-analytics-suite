@@ -23,15 +23,28 @@ function SignupPage() {
     e.preventDefault();
     if (password.length < 6) return toast.error("Password must be at least 6 characters");
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email, password,
-      options: {
-        data: { display_name: name },
-        emailRedirectTo: typeof window !== "undefined" ? window.location.origin + "/dashboard" : undefined,
-      },
-    });
+    let result: Awaited<ReturnType<typeof supabase.auth.signUp>>;
+    try {
+      result = await supabase.auth.signUp({
+        email, password,
+        options: {
+          data: { display_name: name },
+          emailRedirectTo: typeof window !== "undefined" ? window.location.origin + "/dashboard" : undefined,
+        },
+      });
+    } catch (err: any) {
+      setBusy(false);
+      toast.error("Connection failed. Your Supabase project may be paused — visit app.supabase.com to restore it.");
+      return;
+    }
     setBusy(false);
-    if (error) return toast.error(error.message);
+    const { data, error } = result;
+    if (error) {
+      if (error.message.toLowerCase().includes("fetch") || error.message.toLowerCase().includes("network")) {
+        return toast.error("Connection failed. Your Supabase project may be paused — visit app.supabase.com to restore it.");
+      }
+      return toast.error(error.message);
+    }
 
     if (data.session) {
       toast.success("Account created! Let's set up your profile.");
